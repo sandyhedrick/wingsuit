@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { ARCH } from './carve.ts'; import { Loop, Break, length, min, texture3D, exp, Fn, If, sin, dot, uniform, vec3, vec2, float, texture, textureLoad, ivec2, mix, clamp, smoothstep, max, floor, fract, atan, asin, sign, sqrt, abs, normalize } from './tsl';
+import { texture3D, exp, Fn, If, sin, dot, uniform, vec3, vec2, float, texture, textureLoad, ivec2, mix, clamp, smoothstep, max, floor, fract, atan, asin, sign, sqrt, abs, normalize } from './tsl';
 export type N = any;
 export const U = {
   sun: uniform(new THREE.Vector3(0, 1, 0)), sunLo: uniform(new THREE.Vector3()), sunHi: uniform(new THREE.Vector3()), msLo: uniform(new THREE.Vector3()), msHi: uniform(new THREE.Vector3()),
@@ -52,13 +52,11 @@ export const cloudShade = (p: N): N => Fn(() => { const s = float(1).toVar(), sy
 export const cloudShadeSoft = (p: N): N => Fn(() => { const s = float(1).toVar(), sy = U.sun.y.max(.06); const one = (L: N, r: number) => If(L.z.greaterThan(.001), () => { const k = mix(L.x, L.y, .25).sub(p.y).div(sy); If(k.greaterThan(0), () => { const c = p.add(U.sun.mul(k)).toVar(), d = float(0).toVar(); for (const [x, z] of [[1, .2], [-.67, .77], [-.33, -.97]]) d.addAssign(cloudD(c.add(vec3(x * r, 0, z * r)), false, true)); s.mulAssign(exp(d.div(3).mul(L.y.sub(L.x)).mul(L.w.div(.03)).mul(-.0085)).mul(.80).add(.20)); }); }); one(U.cA, 60); one(U.cB, 170); return s; })();
 export const mountShadow = (p: N) => { const uv = baseUV(p); return float(1).sub(smoothstep(-25, 25, texture(T.shBase, uv).level(0).r.sub(p.y)).mul(inside(uv))); };
 export const airShadow = (p: N) => mountShadow(p).mul(cloudShade(p));
-/** Shadow of the rock arch, followed towards the sun through a smooth copy of its shape. */
-export const archShadow = (p: N): N => Fn(() => { const s = float(1).toVar(), c = vec3(ARCH.x, ARCH.floor + ARCH.under, ARCH.z), r = p.sub(c).toVar(); If(length(r).lessThan(260).and(dot(r, U.sun).lessThan(22)), () => { const t = float(1.5).toVar(); Loop(22, () => { const q = r.add(U.sun.mul(t)), a = q.x.mul(ARCH.n[0]).add(q.z.mul(ARCH.n[1])), b = q.x.mul(ARCH.t[0]).add(q.z.mul(ARCH.t[1])), k = a.abs().div(ARCH.half).min(1.35), d = max(length(vec2(q.y.sub(float(6.6).sub(k.mul(k).mul(k).mul(11))), b.mul(.92))).sub(k.mul(k).mul(7.5).add(6)), a.abs().sub(ARCH.half * 1.35)).toVar(); s.assign(min(s, d.mul(34).div(t).add(.25))); If(s.lessThan(0).or(t.greaterThan(300)), () => { Break(); }); t.addAssign(max(d.mul(.85), 1.2)); }); }); return smoothstep(0, 1, s); })();
 /** Shade of mountains, trees and houses at a place on the map. */
 export const mapShadow = (p: N) => { const nuv = p.xz.sub(U.near).div(NEAR_N), ne = nuv.min(vec2(1).sub(nuv)), nw = smoothstep(.004, .07, ne.x.min(ne.y)); const b = float(1).sub(smoothstep(.3, 7, texture(T.shBase, baseUV(p)).level(0).g)), h = float(1).sub(texture(T.shHero, nuv).level(0).r); return mix(b, h, nw); };
 export const groundShadow = (p: N) => skyShadow(p).mul(mapShadow(p));
-/** Shade of everything in the air: flyer, parachute, arch and clouds. */
-export const skyShadow = (p: N) => { return pilotShadow(p).mul(canopyShadow(p)).mul(archShadow(p)).mul(cloudShadeSoft(p)); };
+/** Shade of everything in the air: flyer, parachute and clouds. */
+export const skyShadow = (p: N) => { return pilotShadow(p).mul(canopyShadow(p)).mul(cloudShadeSoft(p)); };
 /** The same cloud shadow from a single look at the clouds, for trees: they must darken together with the ground they stand on. */
 export const cloudShadeTree = (p: N): N => Fn(() => { const s = float(1).toVar(), sy = U.sun.y.max(.06); const one = (L: N) => If(L.z.greaterThan(.001), () => { const k = mix(L.x, L.y, .25).sub(p.y).div(sy); If(k.greaterThan(0), () => { s.mulAssign(exp(cloudD(p.add(U.sun.mul(k)), false, true).mul(L.y.sub(L.x)).mul(L.w.div(.03)).mul(-.0085)).mul(.80).add(.20)); }); }); one(U.cA); one(U.cB); return s; })();
 /** Shadow of the open parachute. */

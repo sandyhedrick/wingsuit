@@ -1,6 +1,6 @@
 // Writes the game's height files. Laser scans leave a noisy staircase on near-vertical walls and at the waterline:
 // smoothing only there removes it, and keeps the wall angle because blurring a straight slope does not change it.
-import fs from 'fs';import path from 'path';import {fromFile} from 'geotiff';import {packHeights} from './lib.mjs';import {walls} from '../src/carve.ts';
+import fs from 'fs';import path from 'path';import {fromFile} from 'geotiff';import {packHeights} from './lib.mjs';import {walls} from './walls.ts';
 const [,,D,which]=process.argv,O='public/data/',LAKE=1577.6;
 function blur(a,W,H,s){const r=Math.ceil(s*2.5),k=[];let t=0;for(let i=-r;i<=r;i++){const g=Math.exp(-i*i/(2*s*s));k.push(g);t+=g}for(let i=0;i<k.length;i++)k[i]/=t;const b=new Float32Array(W*H),o=new Float32Array(W*H);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;const q=y*W;if(x>=r&&x<W-r)for(let i=-r;i<=r;i++)v+=a[q+x+i]*k[i+r];else for(let i=-r;i<=r;i++)v+=a[q+Math.min(W-1,Math.max(0,x+i))]*k[i+r];b[q+x]=v}
