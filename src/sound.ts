@@ -8,7 +8,7 @@ type Layer = { g: GainNode; f: BiquadFilterNode };
 export class Sound {
   private c: AudioContext | null = null; private out!: GainNode; private white!: AudioBuffer; private pink!: AudioBuffer; private brown!: AudioBuffer; private L: Record<string, Layer> = {}; private pan!: StereoPannerNode; private flap!: AudioBufferSourceNode;
   private vol = .8; private state = 'ready'; private steps = 0; private chuteT = -1; private gust = 0; private gustV = 0; private breath = 0; private t = 0; private wasPush = false; private asleep = false;
-  constructor(private falls: number[][]) { const wake = () => { if (!this.c) this.build(); else if (this.c.state === 'suspended' && !document.hidden) this.c.resume(); }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake); document.addEventListener('visibilitychange', () => { if (!this.c) return; document.hidden ? this.c.suspend() : this.c.resume(); }); }
+  constructor(private falls: number[][]) { const wake = () => { if (!this.c) this.build(); else if (this.c.state === 'suspended' && !document.hidden) this.c.resume(); }; for (const e of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(e, wake); document.addEventListener('visibilitychange', () => { if (!this.c) return; document.hidden ? this.c.suspend() : this.c.resume(); }); }
   /** 0 is silent, 1 is loudest. */
   set volume(v: number) { this.vol = v; if (this.c) this.out.gain.setTargetAtTime(v * v * 1.1, this.c.currentTime, .05); }
   /** Fades out while the game is paused. */
